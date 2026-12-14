@@ -1,156 +1,88 @@
 # MultiScan AI
 
-**MultiScan AI** is a native Android computer-vision application built with **Kotlin** and **Jetpack Compose (Material Design 3)** that identifies plants, Philippine & global landmarks, products, barcodes, text, animals, and food in real time from a live camera feed or gallery photo.
+MultiScan AI is an Android computer-vision app built with **Kotlin** and **Jetpack Compose (Material 3)**. It identifies plants, landmarks, products, barcodes, text, animals, and food from a live camera feed or gallery photo, and keeps your scan history accessible offline.
 
----
+## What It Does
 
-## Project Overview
+- **Universal Camera & Gallery Scanner:** Uses **CameraX** with flash toggle, front/rear switching, an animated reticle, and Android's zero-permission **Photo Picker** (`PickVisualMedia`). Supports **Auto**, **Plant**, **Landmark**, **Barcode**, and **Text** modes.
+- **Gemini Vision via Firebase AI Logic:** Runs structured JSON multimodal recognition through `Firebase.ai` (`gemini-4-hydrogen` with automatic fallback to `gemini-3.5-flash-lite`) protected by **Firebase App Check**.
+- **Philippine Landmark Recognition & Wikipedia Cross-Check:** Identifies landmarks across Luzon, Visayas, and Mindanao with location details, historical context, cultural significance, and interesting facts. Results include explicit certainty tiers (**High**, **Moderate**, **Uncertain**), clamp confidence when clues are missing, and cross-check confident matches against the public **Wikimedia / Wikipedia REST API** while keeping AI summaries clearly labeled apart from Wikipedia reference snippets.
+- **Accounts & Cloud Sync:** Supports Email/Password sign-up/login and Google Sign-In via Jetpack **Credential Manager**, password reset/update, profile editing, and reauthenticated account deletion. User profiles (`users/{uid}`) and scan metadata (`users/{uid}/scans/{scanId}`) sync with **Cloud Firestore**.
+- **Offline-First History & Settings:** Stores scans, thumbnails, and bookmarks locally in **Room** (`scan_records`), with theme (Light/Dark/System), auto-save, high-accuracy mode, and default scan category persisted via **Jetpack DataStore**.
 
-MultiScan AI combines a **CameraX** universal visual scanner with **Firebase AI Logic (Gemini Vision)** and an offline-capable **Room** persistence layer. Users can capture or pick an image, analyze detected subjects using structured multimodal JSON inference, cross-verify landmark predictions against the **Wikimedia / Wikipedia REST API**, bookmark discoveries, and optionally sync account profiles and scan history metadata to **Cloud Firestore**.
+## Tech Stack
 
----
+| Layer | Technologies |
+| --- | --- |
+| UI & Navigation | Kotlin, Jetpack Compose, Material Design 3, Navigation Compose |
+| Architecture | MVVM, `ViewModel`, Kotlin Coroutines, `StateFlow` |
+| Camera & Images | CameraX, Android Photo Picker, Coil |
+| AI & Verification | Firebase AI Logic (`firebase-ai`), Firebase App Check (Debug & reCAPTCHA Enterprise), OkHttp, Moshi, Wikimedia REST API |
+| Auth & Cloud | Firebase Authentication, Cloud Firestore, Jetpack Credential Manager |
+| Local Storage | Room (KSP), Jetpack DataStore Preferences |
+| Testing | JUnit 4, Kotlin Coroutines Test, Robolectric, Compose UI Test |
 
-## Main Features
+## Architecture Overview
 
-- **Universal Visual Scanner**
-  - Live **CameraX** preview with flash/torch toggle, front/rear camera switching, animated scanning reticle, and zero-permission **Android Photo Picker** (`PickVisualMedia`) gallery import.
-  - Mode selector bar supporting **Auto**, **Plant**, **Landmark**, **Barcode**, and **Text** scanning modes.
-- **Gemini Vision via Firebase AI Logic**
-  - Structured JSON multimodal analysis via `Firebase.ai` (`gemini-4-hydrogen` primary model with `gemini-3.5-flash-lite` automatic fallback), guarded by **Firebase App Check**.
-- **Philippine Landmark Recognition & Anti-Hallucination Safeguards**
-  - Recognizes natural wonders, heritage churches, monuments, museums, bridges, and attractions across **Luzon**, **Visayas**, and **Mindanao**.
-  - Returns official name, city/municipality, province, region, country, historical background, cultural significance, and interesting facts.
-  - Enforces explicit certainty tiers (**High Certainty**, **Moderate Certainty**, **Uncertain**), clamps confidence on inconclusive imagery (`<= 64%`), and displays missing-visual-clue guidance rather than guessing.
-  - Cross-checks confident landmark matches against the free **Wikimedia / Wikipedia Search & REST Summary API** while keeping AI-generated summaries visually separated from Wikipedia reference data.
-- **Firebase Authentication & Cloud Firestore Sync**
-  - Email/Password registration & sign-in, **Google Sign-In** via Jetpack **Credential Manager**, password reset/change, profile editing, and explicit account deletion with reauthentication.
-  - Owner-isolated `users/{uid}` and `users/{uid}/scans/{scanId}` collections enforced by strict `firestore.rules`.
-- **Offline-Safe Local Storage & Personalization**
-  - Local **Room** database (`scan_records`) stores scan history, saved image thumbnails, and bookmarks on device.
-  - **Jetpack DataStore** persists Light/Dark/System theme preferences, auto-save behavior, high-accuracy mode, and default scan category.
+MultiScan AI follows an **MVVM** architecture under `app/src/main/java/com/example/`:
 
----
+- `MainActivity.kt` — Edge-to-edge host, App Check initialization, and Compose navigation graph.
+- `model/` — Immutable domain models (`ScanRecord`, `RecognizedObject`, `LandmarkDetails`, `IdentificationCertainty`, `ReferenceVerification`).
+- `data/` — `GeminiVisionAnalyzer`, `WikimediaLandmarkVerifier`, `FirebaseAuthRepository`, `FirestoreUserAndScanRepository`, `RoomScanHistoryRepository`, `PreferencesRepository`, and `local/` (Room database, DAO, entity codecs).
+- `firebase/` — `AppCheckInit` and `FirestoreErrorHandler`.
+- `viewmodel/` — `SessionViewModel`, `AuthViewModel`, `HistoryViewModel`, and `ScannerViewModel`.
+- `ui/` — Material 3 screens (`Splash`, `Onboarding`, `Auth`, `Home`, `UniversalScanner`, `ImagePreview`, `AiAnalyzing`, `ScanResults`, `ObjectDetails`, `ScanHistory`, `Profile`, `Settings`), reusable components, and theme tokens.
 
-## Technologies Used
+## Security & Firebase Setup
 
-- **Language & UI:** Kotlin, Jetpack Compose, Material Design 3, Navigation Compose
-- **Camera & Media:** CameraX (`camera-core`, `camera-camera2`, `camera-lifecycle`, `camera-view`), Android Photo Picker, Coil
-- **AI & Reference Verification:** Firebase AI Logic (`firebase-ai`), Firebase App Check (Debug & reCAPTCHA Enterprise providers), OkHttp, Moshi, Wikimedia/Wikipedia REST API
-- **Backend & Auth:** Firebase Authentication, Cloud Firestore, Jetpack Credential Manager & Google Identity (`googleid`)
-- **Local Persistence:** Room (with KSP), Jetpack DataStore Preferences
-- **Testing:** JUnit 4, Kotlin Coroutines Test, Compose UI Test, Robolectric, Firebase Firestore Rules Unit Testing (`@firebase/rules-unit-testing`)
+- **No Embedded Gemini Key:** MultiScan AI does not place a raw `GEMINI_API_KEY` in Kotlin code, `BuildConfig`, `local.properties`, or XML resources (values compiled into an APK can still be extracted). Gemini requests authenticate through **Firebase AI Logic** and **Firebase App Check**.
+- **Excluded Local Configs:** `google-services.json`, keystores (`*.keystore`, `*.jks`, `*.keystore.base64`), `.env`, and build outputs are ignored by `.gitignore`. A safe placeholder file is provided at `app/google-services.json.example`.
+- **Owner-Only Firestore Rules:** `firestore.rules` enforces default-deny, authenticated owner checks (`request.auth.uid == uid`), strict field allowlists (`hasOnly`), bounded payloads, and immutable ownership/timestamp fields.
+- **Device Backup Hardening:** `android:allowBackup="false"` is set in `AndroidManifest.xml` so local scan history is excluded from Android cloud auto-backup.
 
----
+## Getting Started
 
-## Application Architecture
-
-MultiScan AI follows a clean **MVVM (Model–View–ViewModel)** architecture with unidirectional state flow (`StateFlow`):
-
-```text
-app/src/main/java/com/example/
-├── MainActivity.kt                  # Edge-to-edge host, App Check init, Navigation Compose graph
-├── firebase/
-│   ├── AppCheckInit.kt              # Debug & release reCAPTCHA App Check initialization
-│   └── FirestoreErrorHandler.kt     # Safe Firestore permission & network error mapping
-├── model/
-│   └── MultiScanModels.kt           # Domain models (ScanRecord, RecognizedObject, LandmarkDetails, Certainty)
-├── data/
-│   ├── GeminiVisionAnalyzer.kt      # Firebase.ai structured vision inference & response parser
-│   ├── WikimediaLandmarkVerifier.kt # Offline-safe Wikimedia/Wikipedia landmark cross-verification
-│   ├── FirebaseAuthRepository.kt    # Firebase Auth + Credential Manager session management
-│   ├── FirestoreUserAndScanRepository.kt # Firestore user profile & scan metadata sync
-│   ├── ScanHistoryRepository.kt     # Offline-first Room persistence + Firestore backup coordination
-│   ├── PreferencesRepository.kt     # DataStore user preferences
-│   └── local/                       # Room database, DAO, entity & Moshi type codecs
-├── viewmodel/
-│   └── MultiScanViewModels.kt       # Auth, Scanner, History, Details, and Settings ViewModels
-└── ui/
-    ├── screens/                     # Splash, Onboarding, Auth, Home, Scanner, Preview, Analyzing, Results, Details, History, Profile, Settings
-    ├── components/                  # Reusable Material 3 cards, inputs, dialogs, bottom navigation
-    └── theme/                       # Material 3 ColorScheme, Typography, Shapes
-```
-
----
-
-## Firebase and Gemini AI Integration Overview
-
-- **No Hardcoded Gemini API Key:** MultiScan AI does **not** store or call a raw `GEMINI_API_KEY` inside Kotlin files, `BuildConfig`, `local.properties`, or XML resources (values compiled into `BuildConfig` or XML can still be extracted from a distributed APK). All Gemini Vision requests run through the **Firebase AI Logic SDK** (`Firebase.ai`) verified by **Firebase App Check**. If you ever migrate away from Firebase AI Logic to direct Gemini REST calls, route requests through a protected backend proxy (such as Cloud Functions or Cloud Run) where the key stays server-side.
-- **Client Configuration & Git Safety:** `app/google-services.json` is excluded via `.gitignore` so Firebase project API keys do not trigger public secret-scanning alerts; a safe placeholder template is provided at `app/google-services.json.example`. `app/src/main/res/values/firebase_applet_config.xml` stores non-secret client identifiers (named Firestore database ID and public reCAPTCHA Enterprise site key). Neither file contains private Firebase Admin SDK or service-account credentials.
-- **Zero-Trust Firestore Rules (`firestore.rules`) & Device Backup Hardening:**
-  - Default-deny catch-all rule (`allow read, write: if false`).
-  - Owner-only access (`request.auth != null && request.auth.uid == uid`) on `users/{uid}` and `users/{uid}/scans/{scanId}`.
-  - Strict field allowlists (`hasOnly`), string length bounds, bounded `objects` lists (`<= 25`), server-timestamp validation (`<= request.time`), and immutable ownership/creation fields (`uid`, `userId`, `createdAt`).
-  - `android:allowBackup="false"` is configured in `AndroidManifest.xml` so local scan history and cached account metadata are not exported via Android cloud auto-backup.
-
----
-
-## Installation Instructions
-
-1. **Clone the repository:**
+1. **Clone the repository**
    ```bash
-   git clone YOUR_GITHUB_REPOSITORY_URL
-   cd MultiScan-AI
+   git clone https://github.com/markbaluya/Baluya_MultiScanAI.git
+   cd Baluya_MultiScanAI
    ```
-2. **Open in Android Studio:**
-   - Open the root directory in **Android Studio** (JDK 17+ / Android SDK 36).
-   - Let Gradle sync dependencies automatically.
-3. **Run on an Android Device or Emulator (`minSdk 26`+):**
-   - Connect a physical Android device with USB Debugging enabled, or start an Android Emulator, and click **Run (`▶`)**.
-4. **Build a Debug APK:**
-   - Use **Build → Build Bundle(s) / APK(s) → Build APK(s)** in Android Studio, or run:
-     ```bash
-     ./gradlew assembleDebug
-     ```
 
----
+2. **Add your local Firebase config**
+   - Download `google-services.json` from **Firebase Console → Project Settings** for `com.aistudio.multiscan.vktzqw` (or copy `app/google-services.json.example` to `app/google-services.json` and fill in your project values).
+   - Register your local debug/release keystore **SHA-1** and **SHA-256** fingerprints in Firebase Console if testing Google Sign-In.
 
-## Configuration Instructions (Without Exposing Credentials)
+3. **Set up your local debug keystore (if needed)**
+   If Android Studio reports a missing `debug.keystore` at `:app:validateSigningDebug`, copy your local Android debug keystore or generate one at the project root:
+   ```powershell
+   if (Test-Path "$env:USERPROFILE\.android\debug.keystore") {
+     Copy-Item "$env:USERPROFILE\.android\debug.keystore" "$PWD\debug.keystore"
+   } else {
+     keytool -genkeypair -keystore "$PWD\debug.keystore" -storepass android -alias androiddebugkey -keypass android -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Android,C=US"
+   }
+   ```
+   *(Release builds read `KEYSTORE_PATH`, `STORE_PASSWORD`, and `KEY_PASSWORD` from environment variables.)*
 
-1. **Debug Keystore (`debug.keystore`):**
-   - Keystores (`*.keystore`, `*.jks`, `*.keystore.base64`) are excluded from Git via `.gitignore`.
-   - If Gradle reports a missing `debug.keystore` at `:app:validateSigningDebug`, copy your local Android debug keystore or generate a new local one at the project root:
-     ```powershell
-     if (Test-Path "$env:USERPROFILE\.android\debug.keystore") {
-       Copy-Item "$env:USERPROFILE\.android\debug.keystore" "$PWD\debug.keystore"
-     } else {
-       keytool -genkeypair -keystore "$PWD\debug.keystore" -storepass android -alias androiddebugkey -keypass android -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Android,C=US"
-     }
-     ```
-2. **Release Signing Credentials:**
-   - Never commit `.jks` files or keystore passwords. Release builds in `app/build.gradle.kts` read `KEYSTORE_PATH`, `STORE_PASSWORD`, and `KEY_PASSWORD` strictly from environment variables (`System.getenv(...)`).
-3. **Firebase Project & Google Sign-In:**
-   - Download your own `google-services.json` from **Firebase Console → Project Settings** (or copy `app/google-services.json.example` to `app/google-services.json` and fill in your Firebase project values) for `com.aistudio.multiscan.vktzqw`.
-   - Register your local debug/release keystore **SHA-1** and **SHA-256** fingerprints in **Firebase Console → Project Settings → Your Apps** so Google Sign-In (`CredentialManager`) succeeds on your machine.
-   - No `.env` file or `GEMINI_API_KEY` is required (see `.env.example`).
-   - Never commit `google-services.json`, `service-account*.json`, `*firebase-adminsdk*.json`, `credentials.json`, `keystore.properties`, or `.env`.
+4. **Build and run**
+   Open the folder in **Android Studio** (SDK 36, `minSdk 26`), let Gradle sync, and run on a physical Android device or emulator—or build an APK from the terminal:
+   ```bash
+   ./gradlew assembleDebug
+   ```
 
----
+## Running Tests
 
-## Verification & Testing
-
-Run local JVM unit tests (ViewModels, Gemini parser, Philippine landmark certainty rules, Wikimedia verification, Room/Firestore payload mapping, and auth validation):
+Run the local JVM unit tests (ViewModels, Gemini parser, Philippine landmark certainty checks, Wikimedia verification, Room/Firestore payload mapping, and auth validation):
 
 ```bash
 ./gradlew :app:testDebugUnitTest --tests com.example.MultiScanViewModelsTest --tests com.example.ExampleUnitTest
 ```
 
-Additional prompt/verification notes are documented in [`AI_LOG.md`](./AI_LOG.md).
+Prompt and verification notes are also available in [`AI_LOG.md`](./AI_LOG.md).
 
----
-
-## Screenshots
-
-> Add clean Android emulator or device screenshots under `docs/screenshots/` after building locally (avoid uploading screenshots containing local desktop paths or personal browser tabs).
-
-| Home Dashboard | Universal Scanner (Landmark Mode) | Scan Results & Certainty Badge | Object Details & Wikipedia Attribution |
-| :---: | :---: | :---: | :---: |
-| *Add screenshot* | *Add screenshot* | *Add screenshot* | *Add screenshot* |
-
----
-
-## Developer & Academic Project Information
+## Academic & Developer Information
 
 - **Project Name:** MultiScan AI
+- **Faculty:** Faculty of Computing, Engineering, and Technology
 - **Course:** ITMSD1 – Introduction to Mobile Design and Tools
 - **Academic Year:** 2026–2027
 - **Developer:** Mark Kevin Baluya
