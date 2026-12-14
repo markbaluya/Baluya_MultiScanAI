@@ -1,0 +1,155 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Default deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(uid) {
+      return isSignedIn() && request.auth.uid == uid;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidUser(data, uid) {
+      return data.uid is string &&
+             data.uid == request.auth.uid &&
+             data.uid == uid &&
+             data.uid.size() >= 1 &&
+             data.uid.size() <= 128 &&
+             data.fullName is string &&
+             data.fullName.size() >= 1 &&
+             data.fullName.size() <= 100 &&
+             data.email is string &&
+             data.email.size() <= 160 &&
+             data.provider is string &&
+             data.provider.size() >= 1 &&
+             data.provider.size() <= 64 &&
+             data.createdAt is timestamp &&
+             data.createdAt <= request.time &&
+             data.lastLoginAt is timestamp &&
+             data.lastLoginAt <= request.time &&
+             data.updatedAt is timestamp &&
+             data.updatedAt <= request.time &&
+             (!('photoUrl' in data) || (data.photoUrl is string && data.photoUrl.size() <= 1000)) &&
+             (!('username' in data) || (data.username is string && data.username.size() <= 60)) &&
+             (!('bio' in data) || (data.bio is string && data.bio.size() <= 300)) &&
+             (!('memberSince' in data) || (data.memberSince is string && data.memberSince.size() <= 16)) &&
+             (!('planLabel' in data) || (data.planLabel is string && data.planLabel.size() <= 40));
+    }
+
+    function isValidScan(data, uid) {
+      return data.userId is string &&
+             data.userId == request.auth.uid &&
+             data.userId == uid &&
+             data.userId.size() >= 1 &&
+             data.userId.size() <= 128 &&
+             data.title is string &&
+             data.title.size() >= 1 &&
+             data.title.size() <= 160 &&
+             data.dayLabel is string &&
+             data.dayLabel.size() <= 40 &&
+             data.timeLabel is string &&
+             data.timeLabel.size() <= 40 &&
+             data.categorySummary is string &&
+             data.categorySummary.size() <= 120 &&
+             data.objectCount is int &&
+             data.objectCount >= 0 &&
+             data.objectCount <= 50 &&
+             data.averageConfidence is int &&
+             data.averageConfidence >= 0 &&
+             data.averageConfidence <= 100 &&
+             data.savedToHistory is bool &&
+             data.hasBookmarkedObject is bool &&
+             data.objects is list &&
+             data.objects.size() <= 25 &&
+             (data.objects.size() == 0 || (
+               data.objects[0] is map &&
+               data.objects[0].name is string &&
+               data.objects[0].name.size() <= 120
+             )) &&
+             (!('imageRef' in data) || (data.imageRef is string && data.imageRef.size() <= 500)) &&
+             data.createdAt is timestamp &&
+             data.createdAt <= request.time &&
+             data.updatedAt is timestamp &&
+             data.updatedAt <= request.time;
+    }
+
+    match /users/{uid} {
+      allow list: if isOwner(uid);
+      allow get: if isOwner(uid) && isValidId(uid);
+
+      allow create: if isOwner(uid) &&
+                       isValidId(uid) &&
+                       incoming().keys().hasAll(['uid', 'fullName', 'email', 'provider', 'createdAt', 'lastLoginAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly([
+                         'uid', 'fullName', 'email', 'photoUrl', 'provider',
+                         'username', 'bio', 'memberSince', 'planLabel',
+                         'createdAt', 'lastLoginAt', 'updatedAt'
+                       ]) &&
+                       isValidUser(incoming(), uid);
+
+      allow update: if isOwner(uid) &&
+                       isValidId(uid) &&
+                       isValidUser(incoming(), uid) &&
+                       incoming().uid == existing().uid &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly([
+                         'fullName', 'email', 'photoUrl', 'provider',
+                         'username', 'bio', 'memberSince', 'planLabel',
+                         'lastLoginAt', 'updatedAt'
+                       ]);
+
+      allow delete: if isOwner(uid) && isValidId(uid);
+
+      match /scans/{scanId} {
+        allow list: if isOwner(uid);
+        allow get: if isOwner(uid) && isValidId(uid) && isValidId(scanId);
+
+        allow create: if isOwner(uid) &&
+                         isValidId(uid) &&
+                         isValidId(scanId) &&
+                         incoming().keys().hasAll([
+                           'userId', 'title', 'dayLabel', 'timeLabel', 'categorySummary',
+                           'objectCount', 'averageConfidence', 'savedToHistory',
+                           'hasBookmarkedObject', 'objects', 'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'userId', 'title', 'dayLabel', 'timeLabel', 'categorySummary',
+                           'objectCount', 'averageConfidence', 'savedToHistory',
+                           'hasBookmarkedObject', 'imageRef', 'objects', 'createdAt', 'updatedAt'
+                         ]) &&
+                         isValidScan(incoming(), uid);
+
+        allow update: if isOwner(uid) &&
+                         isValidId(uid) &&
+                         isValidId(scanId) &&
+                         isValidScan(incoming(), uid) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'title', 'dayLabel', 'timeLabel', 'categorySummary',
+                           'objectCount', 'averageConfidence', 'savedToHistory',
+                           'hasBookmarkedObject', 'imageRef', 'objects', 'updatedAt'
+                         ]);
+
+        allow delete: if isOwner(uid) && isValidId(uid) && isValidId(scanId);
+      }
+    }
+  }
+}

@@ -1,0 +1,6 @@
+{
+  "name": "MultiScan AI",
+  "description": "AI-powered computer vision scanner prototype for recognizing plants, landmarks, products, animals, and food from camera or photo library.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

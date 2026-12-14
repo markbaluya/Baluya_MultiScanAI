@@ -1,0 +1,61 @@
+# Gradle & Build Outputs
+.gradle/
+**/build/
+/build/
+.kotlin/
+.externalNativeBuild/
+.cxx/
+captures/
+*.apk
+*.aab
+*.ap_
+.build-outputs/
+
+# IDE & Machine-Specific Files (retain shared project settings if needed)
+*.iml
+.DS_Store
+Thumbs.db
+/.idea/caches/
+/.idea/libraries/
+/.idea/modules.xml
+/.idea/workspace.xml
+/.idea/navEditor.xml
+/.idea/assetWizardSettings.xml
+/.idea/deploymentTargetSelector.xml
+/.idea/deviceManager*.xml
+/.idea/kotlinc.xml
+/.idea/misc.xml
+/.idea/runConfigurations/
+/.idea/.name
+
+# Local Properties & Logs
+/local.properties
+local.properties
+*-debug.log
+*.log
+
+# Keystores & Signing Credentials
+*.jks
+*.keystore
+*.keystore.base64
+keystore.properties
+signing.properties
+*.p12
+*.pem
+
+# Secrets, Environment & Service Account Credentials
+.env
+.env.*
+!.env.example
+secrets.properties
+local-secrets.*
+service-account*.json
+*firebase-adminsdk*.json
+credentials.json
+google-services.json
+google-services*.json
+!google-services.json.example
+
+# AI Studio Metadata & Uploaded Private Screenshots/Artifacts
+.aistudio/
+public/assets/aistudio/

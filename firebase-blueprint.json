@@ -1,0 +1,160 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Authenticated user account and profile stored under users/{uid}. Clients must write FieldValue.serverTimestamp() for createdAt, lastLoginAt, and updatedAt.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "description": "Firebase Authentication user ID matching document ID."
+        },
+        "fullName": {
+          "type": "string",
+          "description": "User full display name."
+        },
+        "email": {
+          "type": "string",
+          "description": "User email address."
+        },
+        "photoUrl": {
+          "type": "string",
+          "description": "Optional profile photo URI or URL."
+        },
+        "provider": {
+          "type": "string",
+          "description": "Authentication provider identifier (e.g. password, google.com)."
+        },
+        "username": {
+          "type": "string",
+          "description": "Optional handle without @ prefix."
+        },
+        "bio": {
+          "type": "string",
+          "description": "Optional user bio."
+        },
+        "memberSince": {
+          "type": "string",
+          "description": "Optional membership year label."
+        },
+        "planLabel": {
+          "type": "string",
+          "description": "Optional plan label."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when user profile was first created (immutable)."
+        },
+        "lastLoginAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of the latest sign-in."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of the latest profile update."
+        }
+      },
+      "required": [
+        "uid",
+        "fullName",
+        "email",
+        "provider",
+        "createdAt",
+        "lastLoginAt",
+        "updatedAt"
+      ]
+    },
+    "ScanMetadataBackup": {
+      "title": "ScanMetadataBackup",
+      "description": "Cloud backup metadata for a user scan stored under users/{uid}/scans/{scanId}. Clients must write FieldValue.serverTimestamp() for createdAt and updatedAt.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Owner Firebase Authentication UID matching parent user document."
+        },
+        "title": {
+          "type": "string",
+          "description": "Scan summary title."
+        },
+        "dayLabel": {
+          "type": "string",
+          "description": "Formatted day label."
+        },
+        "timeLabel": {
+          "type": "string",
+          "description": "Formatted time label."
+        },
+        "categorySummary": {
+          "type": "string",
+          "description": "Summary of detected object categories."
+        },
+        "objectCount": {
+          "type": "integer",
+          "description": "Number of detected objects in the scan."
+        },
+        "averageConfidence": {
+          "type": "integer",
+          "description": "Mean recognition confidence percentage."
+        },
+        "savedToHistory": {
+          "type": "boolean",
+          "description": "Whether the scan is saved in the user library."
+        },
+        "hasBookmarkedObject": {
+          "type": "boolean",
+          "description": "Whether any recognized object in this scan is bookmarked."
+        },
+        "imageRef": {
+          "type": "string",
+          "description": "Optional local or drawable image reference identifier."
+        },
+        "objects": {
+          "type": "array",
+          "description": "Bounded native list of recognized object metadata maps."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the scan backup was created (immutable)."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the scan backup was last updated."
+        }
+      },
+      "required": [
+        "userId",
+        "title",
+        "dayLabel",
+        "timeLabel",
+        "categorySummary",
+        "objectCount",
+        "averageConfidence",
+        "savedToHistory",
+        "hasBookmarkedObject",
+        "objects",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{uid}": {
+      "schema": {
+        "$ref": "#/entities/UserProfile"
+      },
+      "description": "Authenticated user profile document."
+    },
+    "/users/{uid}/scans/{scanId}": {
+      "schema": {
+        "$ref": "#/entities/ScanMetadataBackup"
+      },
+      "description": "Cloud backup metadata for a user's scans."
+    }
+  }
+}
