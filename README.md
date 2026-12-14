@@ -152,6 +152,5 @@ Additional prompt/verification notes are documented in [`AI_LOG.md`](./AI_LOG.md
 
 - **Project Name:** MultiScan AI
 - **Course:** ITMSD1 – Introduction to Mobile Design and Tools
-- **Track:** Track B – Computer Vision
 - **Academic Year:** 2026–2027
 - **Developer:** Mark Kevin Baluya
